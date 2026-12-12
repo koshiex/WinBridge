@@ -87,6 +87,7 @@ winbridge ui Demo tree '{"depth":2,"limit":80}'
 | Подготовить ISO и драйверы | [Provision](Provision/README.md) |
 | Подключить агента | [CLI с примерами](Docs/CLI.md) и [протокол Windows](Guest/README.md) |
 | Проверить изменения | [Тесты](Tests/README.md) и [методика замеров](Docs/Performance.md) |
+| Разобрать особенности реализации | [База знаний разработчика](ai/knowledge-base/INDEX.md) |
 | Посмотреть ход разработки | [План](PLAN.md) и [журнал](PROGRESS.md) |
 
 Собственный код WinBridge распространяется по [MIT](LICENSE). У QEMU, графических библиотек, прошивок и драйверов [свои лицензии](Runtime/README.md#состав-и-лицензии). Windows, ROBIN, ключи, роботы, двоичные сборки и образы ВМ в репозиторий не входят.
