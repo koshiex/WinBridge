@@ -1,0 +1,48 @@
+--- a/ui/cocoa.m
++++ b/ui/cocoa.m
+@@ -30,0 +31 @@
++#include "CocoaSnapshot.h"
+@@ -523,6 +524,6 @@
+-    provider = CGDataProviderCreateWithData(
+-        NULL,
+-        cursor->data,
+-        cursor->width * cursor->height * 4,
+-        NULL
+-    );
++    size_t cursorStride = (size_t)cursor->width * 4;
++    provider = wb_cocoa_copy_provider(cursor->data, cursorStride,
++                                      cursor->height, cursorStride);
++    if (!provider) {
++        return;
++    }
+@@ -572,6 +573,9 @@
+-    CGDataProviderRef dataProviderRef = CGDataProviderCreateWithData(
+-        NULL,
+-        surface_data(surface),
+-        stride * h,
+-        NULL
+-    );
++    if (w <= 0 || h <= 0 || stride <= 0 || bitsPerPixel <= 0) {
++        return;
++    }
++    size_t rowBytes = DIV_ROUND_UP((size_t)w * bitsPerPixel, 8);
++    CGDataProviderRef dataProviderRef = wb_cocoa_copy_provider(
++        surface_data(surface), rowBytes, h, stride);
++    if (!dataProviderRef) {
++        return;
++    }
+@@ -583 +587 @@
+-        stride, //bytesPerRow
++        rowBytes, //bytesPerRow
+@@ -590,0 +595,4 @@
++    if (!imageRef) {
++        CGDataProviderRelease(dataProviderRef);
++        return;
++    }
+@@ -606,2 +614,4 @@
+-        CGContextDrawImage (viewContextRef, cgrect(rectList[i]), clipImageRef);
+-        CGImageRelease (clipImageRef);
++        if (clipImageRef) {
++            CGContextDrawImage (viewContextRef, cgrect(rectList[i]), clipImageRef);
++            CGImageRelease (clipImageRef);
++        }

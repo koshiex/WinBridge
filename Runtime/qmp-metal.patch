@@ -1,0 +1,34 @@
+--- a/ui/ui-qmp-cmds.c
++++ b/ui/ui-qmp-cmds.c
+@@ -25,0 +26,5 @@
++#if defined(CONFIG_COCOA) && defined(CONFIG_METAL) && defined(CONFIG_EGL) && defined(CONFIG_OPENGL)
++#include "console-priv.h"
++#include "MetalSnapshot.h"
++#define WB_COCOA_METAL
++#endif
+@@ -365,4 +370,19 @@
+-    surface = qemu_console_surface(con);
+-    if (!surface) {
+-        error_setg(errp, "no surface");
+-        return;
++#ifdef WB_COCOA_METAL
++    if (con->scanout.kind == SCANOUT_TEXTURE &&
++        con->scanout.texture.native.type == SCANOUT_TEXTURE_NATIVE_TYPE_METAL) {
++        ScanoutTexture *scan = &con->scanout.texture;
++        image = wb_metal_snapshot(scan->native.handle, scan->x, scan->y,
++                                  scan->width, scan->height);
++        if (!image) {
++            error_setg(errp, "Failed to copy the active Metal scanout");
++            return;
++        }
++    } else
++#endif
++    {
++        surface = qemu_console_surface(con);
++        if (!surface) {
++            error_setg(errp, "no surface");
++            return;
++        }
++        image = pixman_image_ref(surface->image);
+@@ -370 +389,0 @@
+-    image = pixman_image_ref(surface->image);

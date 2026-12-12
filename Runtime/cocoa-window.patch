@@ -1,0 +1,50 @@
+--- a/ui/cocoa.m
++++ b/ui/cocoa.m
+@@ -696,0 +697,3 @@
++        if (self.scanout == QemuCocoaViewScanoutMetal) {
++            [self.metalLayer setFrame:self.layer.bounds];
++        }
+@@ -713 +716 @@
+-    QemuUIInfo info;
++    QemuUIInfo info = {0};
+@@ -1235 +1238 @@
+-        [[self window] setTitle:[NSString stringWithFormat:@"QEMU %s - (Press  " UC_CTRL_KEY " " UC_ALT_KEY " G  to release Mouse)", qemu_name]];
++        [[self window] setTitle:[NSString stringWithFormat:@"%s · WinBridge    " UC_CTRL_KEY UC_ALT_KEY "G — освободить мышь", qemu_name]];
+@@ -1248 +1251 @@
+-        [[self window] setTitle:[NSString stringWithFormat:@"QEMU %s", qemu_name]];
++        [[self window] setTitle:[NSString stringWithFormat:@"%s · WinBridge", qemu_name]];
+@@ -1343 +1346,2 @@
+-        CGRect frame = CGRectMake(0, 0, size.width / scale, size.height / scale);
++        // Scale the layer to the view. Keep the blit in unscaled guest pixels.
++        CGRect frame = self.layer.bounds;
+@@ -1478 +1482 @@
+-        [window setTitle:qemu_name ? [NSString stringWithFormat:@"QEMU %s", qemu_name] : @"QEMU"];
++        [window setTitle:qemu_name ? [NSString stringWithFormat:@"%s · WinBridge", qemu_name] : @"QEMU"];
+@@ -1803,8 +1807,9 @@
+-    [alert setMessageText: @"Are you sure you want to quit QEMU?"];
+-    [alert addButtonWithTitle: @"Cancel"];
+-    [alert addButtonWithTitle: @"Quit"];
+-    if([alert runModal] == NSAlertSecondButtonReturn) {
+-        return YES;
+-    } else {
+-        return NO;
+-    }
++    [alert setMessageText:@"Завершить работу Windows?"];
++    [alert setInformativeText:@"Сохраните открытые документы. Окно закроется после выключения Windows."];
++    [alert addButtonWithTitle:@"Отмена"];
++    [alert addButtonWithTitle:@"Завершить работу"];
++    if ([alert runModal] == NSAlertSecondButtonReturn) {
++        [self powerDownQEMU:nil];
++    }
++    /* Wait for the guest's ACPI shutdown even after the window close request. */
++    return NO;
+@@ -2608 +2613,8 @@
+-        [cocoaView window].styleMask |= NSWindowStyleMaskResizable;
++        NSWindow *window = [cocoaView window];
++        window.styleMask |= NSWindowStyleMaskResizable;
++        if (!(window.styleMask & NSWindowStyleMaskFullScreen)) {
++            NSRect screen = window.screen.visibleFrame;
++            CGFloat width = MIN(960, MIN(screen.size.width * 0.9, (screen.size.height - 64) * 4 / 3));
++            [window setContentSize:NSMakeSize(width, round(width * 3 / 4))];
++            [window center];
++        }
