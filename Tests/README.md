@@ -14,7 +14,7 @@ WINBRIDGE_TEST_TRANSFERS=1 sh Tests/run.sh
 
 Тесты не используют Windows, существующие виртуальные машины, QEMU или TCP-порты. Проверки на настоящей Windows описаны в [руководстве гостевого агента](../Guest/README.md).
 
-Скрипт передаёт параметры в `swift test`, например `sh Tests/run.sh --filter TransportTests`. Он использует Command Line Tools при наличии в них Swift Testing и учитывает уже заданный `DEVELOPER_DIR`. Для Command Line Tools 6.3.3 скрипт явно задаёт пути к фреймворку и `lib_TestingInterop`. Выбор Xcode в системе остаётся прежним.
+Скрипт передаёт параметры в `swift test`, например `sh Tests/run.sh --filter TransportTests`. Он использует тот же выбор инструментов, что и [сборка приложения](../Scripts/README.md), с учётом `DEVELOPER_DIR` и `xcode-select`. Для Command Line Tools 6.3.3 скрипт явно задаёт пути к фреймворку и `lib_TestingInterop`. Выбор Xcode в системе остаётся прежним.
 
 Форматирование тестов можно проверить отдельно
 

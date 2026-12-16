@@ -4,10 +4,10 @@
 
 ## 1. Два набора инструментов Apple
 
-Для SwiftUI и CLI достаточно отдельных Command Line Tools. [Упаковщик](../../../Scripts/build_app.py) задаёт `DEVELOPER_DIR` только дочерним процессам. Для [сборки графических компонентов](../../../Runtime/build-metal.sh) нужны настроенные Xcode и Metal Toolchain. Глобально заданный путь к Command Line Tools может помешать запуску `xcodebuild`. Проверяйте окружения раздельно.
+[Упаковщик](../../../Scripts/build_app.py) и [обёртка Swift Testing](../../../Tests/run.sh) следуют выбору `DEVELOPER_DIR` или `xcode-select`. Успешная сборка CLI не гарантирует сборку SwiftUI. На SDK 27.2 отдельные Command Line Tools со Swift 6.4.2 могут сообщить `plugin for module 'SwiftUIMacros' not found` при обработке `@State`. Воспроизводите ошибку на простом `View` с `@State`, затем укажите полную Xcode для этой команды. Для [графического движка](../../../Runtime/build-metal.sh) дополнительно нужен Metal Toolchain.
 
 ~~~sh
-DEVELOPER_DIR=/Library/Developer/CommandLineTools swift build -c release
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer python3 Scripts/build_app.py
 env DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcrun -sdk macosx metal --version
 ~~~
 
@@ -42,3 +42,22 @@ shasum -a 256 "$out/WinBridge.Guest.dll"
 ~~~
 
 Сравнивайте весь каталог публикации при одинаковых версиях SDK и зависимостей. При проверке установки с ISO учитывайте атрибут ReadOnly. [Установщик Windows](../../../Provision/setup.cmd) снимает его при копировании с CD через `robocopy /COPY:DAT /A-:R`, иначе последующая замена библиотеки может завершиться отказом в доступе.
+
+## 4. Как локализовать потерю рисунка в общей текстуре
+
+[Графические тесты](../../../Runtime/verify-graphics.sh) можно выполнить без запуска Windows. Чтобы сравнить две сборки с совместимым ABI, оставьте один и тот же каталог исходников и объектов `WINBRIDGE_BUILD_DIR` и меняйте только `WINBRIDGE_RUNTIME`. Пример для установленного движка и [отдельно собранной версии](../../../Runtime/README.md) при стандартном расположении кэша сборки.
+
+~~~sh
+WINBRIDGE_RUNTIME="$HOME/Library/Application Support/WinBridge/Runtime" bash Runtime/verify-graphics.sh
+WINBRIDGE_RUNTIME="$HOME/Library/Caches/WinBridge/NextRuntime" bash Runtime/verify-graphics.sh
+~~~
+
+В [тесте двух устройств](../../../Runtime/test-shared-texture.cpp) счётчики относятся к трём чтениям одной текстуры. Складывать их нельзя, одна итерация может дать несколько несовпадений.
+
+| Счётчик | Где сравниваются пиксели |
+| --- | --- |
+| `bad-initial` | Второе устройство сразу после открытия текстуры, до записи |
+| `bad-update` | Второе устройство после записи прямоугольника, включая проверку неизменённого фона |
+| `lost` | Создатель при первом чтении после завершения записи вторым устройством |
+
+Если `bad-initial=0` и `bad-update=0`, а `lost` положителен, второе устройство уже прочитало правильный рисунок. Проверьте [отложенную инициализацию у создателя](../docs/architecture/graphics.md#5-первое-чтение-общей-текстуры). При ненулевом `bad-initial` сначала проверьте исходные данные и шаг строк. При сбое этой проверки скрипт завершается до запуска общего набора DXMT.

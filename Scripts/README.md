@@ -1,6 +1,6 @@
 # WinBridge.app для Apple Silicon
 
-Приложение и CLI работают с одними и теми же виртуальными машинами. Для запуска потребуется macOS 14 или новее. Для сборки нужны Command Line Tools с поддержкой Swift 5.10 или новее и Python 3.9 или новее. Выполняйте команды из корня репозитория в терминале ARM64.
+Приложение и CLI работают с одними и теми же виртуальными машинами. Для запуска потребуется macOS 14 или новее. Для сборки нужны Swift 5.10 или новее с поддержкой SwiftUI и Python 3.9 или новее. Выполняйте команды из корня репозитория в терминале ARM64.
 
 ## Локальная сборка
 
@@ -11,7 +11,13 @@ dist/WinBridge.app/Contents/Helpers/winbridge --help
 
 Скрипт собирает оба исполняемых файла в режиме Release, создаёт значок из [исходника на Swift](Icon.swift), записывает Info.plist и подписывает CLI и приложение локальной подписью ad hoc. Результат лежит в `dist/WinBridge.app`. Приложение можно открыть из Finder. Сборка не отправляется в сеть и не проходит нотариальную проверку Apple.
 
-Скрипт выбирает Command Line Tools в `/Library/Developer/CommandLineTools` для своих дочерних процессов. Системные настройки Xcode остаются прежними. Для SwiftPM используется `~/Library/Caches/WinBridge/app-build`. Другой рабочий каталог можно указать через `--scratch-path`.
+Скрипт использует инструменты, выбранные через `DEVELOPER_DIR` или `xcode-select`. Если при сборке с отдельными Command Line Tools возникает ошибка `plugin for module 'SwiftUIMacros' not found`, укажите Xcode только для этой команды.
+
+~~~sh
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer python3 Scripts/build_app.py
+~~~
+
+Для SwiftPM используется `~/Library/Caches/WinBridge/app-build`. Другой рабочий каталог можно указать через `--scratch-path`.
 
 ## Установка в домашний каталог
 

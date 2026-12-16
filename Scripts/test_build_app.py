@@ -11,6 +11,18 @@ import build_app
 
 
 class CommandLineTests(unittest.TestCase):
+    def test_uses_selected_developer_tools(self):
+        selected = "/Applications/Xcode.app/Contents/Developer"
+        with (
+            mock.patch.dict(os.environ, DEVELOPER_DIR=selected),
+            mock.patch("sys.argv", ["build_app.py"]),
+            mock.patch("sys.stdout"),
+            mock.patch.object(build_app, "build") as build,
+        ):
+            build.side_effect = lambda _: self.assertEqual(os.environ.get("DEVELOPER_DIR"), selected)
+            build_app.main()
+            build.assert_called_once()
+
     def test_abbreviations_do_not_install(self):
         with (
             mock.patch("sys.argv", ["build_app.py", "--inst"]),

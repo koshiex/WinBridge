@@ -181,7 +181,6 @@ def main():
     args = parser.parse_args()
     if platform.system() != "Darwin" or platform.machine() != "arm64":
         parser.error("Требуется macOS на Apple Silicon и терминал в режиме ARM64.")
-    os.environ["DEVELOPER_DIR"] = "/Library/Developer/CommandLineTools"
     try:
         app = build(args.scratch_path.expanduser().resolve())
         print(f"Сборка готова — {app}")
