@@ -93,8 +93,11 @@ fi
 if ! grep -Fq 'wb_metal_snapshot(' "$QMP"; then
     patch -s -d "$SRC/qemu" -p1 < "$SCRIPT/qmp-metal.patch"
 fi
+if grep -Fq 'pixman_image_get_stride(linebuf)' "$QMP"; then
+    patch -s -d "$SRC/qemu" -p1 < "$SCRIPT/qmp-ppm.patch"
+fi
 printf '%s  %s\n' 14f0882e65c24b6dc2f23ab2476f2b709fac0b8baba0dc63a590536846e3a15a "$COCOA" \
-    ab932cc20815f7189cabe86289a30f8bff8b887ede44abaac8e17b96b5f4606e "$QMP" \
+    34076e3a88dca134d5ce9fc96dc5466f7d6c732a2b117cb00672778420784f71 "$QMP" \
     | shasum -a 256 --check
 clang -Wall -Wextra -Werror $(pkg-config --cflags pixman-1) "$SCRIPT/test-metal.m" \
     -framework Metal -framework Foundation $(pkg-config --libs pixman-1) -o "$ROOT/test-metal"
@@ -114,6 +117,15 @@ checkout dxmt utmapp/dxmt 1fe2e752c98207518a99c9322482f63ebb9f0232
 checkout virglrenderer/subprojects/directx-native osy/directx-native 942bd55dc51c06ec6b905bbf64ebab8e913aed43
 checkout dxmt/subprojects/directx-native osy/directx-native 7258be1c56cdbf1e55c56b1bc4a866169c8ca0da
 git -C "$SRC/dxmt" submodule update --init --depth 1 include/native/directx
+
+# A peer can update a shared glyph atlas before the creator's first GPU submit.
+# Publish fully initialized shared memory so that first submit cannot clear it.
+DXMT_TEXTURE="$SRC/dxmt/src/d3d11/d3d11_texture_device.cpp"
+if git -C "$SRC/dxmt" apply --check "$SCRIPT/dxmt-shared-texture.patch" 2>/dev/null; then
+    git -C "$SRC/dxmt" apply "$SCRIPT/dxmt-shared-texture.patch"
+fi
+printf '%s  %s\n' d8f8defeba06696d84b3e1081c9b82b17aeaaebcb336efb870789bd1d5184feb "$DXMT_TEXTURE" \
+    | shasum -a 256 --check
 
 python3.13 -m venv "$ROOT/deps-venv"
 export PATH="$ROOT/deps-venv/bin:$PATH"

@@ -2,30 +2,13 @@
 
 import json
 import secrets
-import struct
 import subprocess
 import tempfile
 import time
 from contextlib import suppress
 from pathlib import Path
 
-from bridge import Bridge, arguments, script
-
-
-def pixel(path: Path, x: int, y: int) -> tuple[int, int, int]:
-    # sips is part of macOS. Avoid an image library dependency in the test harness.
-    bmp = path.with_suffix(".bmp")
-    subprocess.run(["/usr/bin/sips", "-s", "format", "bmp", path, "--out", bmp],
-                   stdout=subprocess.DEVNULL, check=True)
-    data = bmp.read_bytes()
-    offset = struct.unpack_from("<I", data, 10)[0]
-    width, height, _, bpp = struct.unpack_from("<iiHH", data, 18)
-    if data[:2] != b"BM" or bpp not in (24, 32) or not (0 <= x < width and 0 <= y < abs(height)):
-        raise RuntimeError("Unexpected screen dimensions or bitmap format")
-    line = abs(height) - 1 - y if height > 0 else y
-    pos = offset + line * ((width * bpp + 31) // 32 * 4) + x * (bpp // 8)
-    blue, green, red = struct.unpack_from("BBB", data, pos)
-    return red, green, blue
+from bridge import Bridge, Pixels, arguments, script
 
 
 def main():
@@ -62,7 +45,7 @@ def main():
                     if dest.stat().st_mode & 0o777 != 0o600:
                         raise RuntimeError("Public screenshot file")
                     # Windows may composite the mouse pointer at the click position.
-                    rgb = pixel(dest, round(rect["x"] + rect["width"] * 0.25), y)
+                    rgb = Pixels(dest).rgb(round(rect["x"] + rect["width"] * 0.25), y)
                     if rgb[color] > 180 and max(v for j, v in enumerate(rgb) if j != color) < 75:
                         return [info["width"], info["height"]]
                 raise RuntimeError(f"Expected channel {color} in the QEMU scanout, received {rgb}")

@@ -1,0 +1,12 @@
+--- a/ui/ui-qmp-cmds.c
++++ b/ui/ui-qmp-cmds.c
+@@ -322,7 +322,8 @@
+     for (y = 0; y < height; y++) {
+         qemu_pixman_linebuf_fill(linebuf, image, width, 0, y);
++        /* P6 has tightly packed RGB rows. Do not write pixman padding. */
+         if (qio_channel_write_all(QIO_CHANNEL(ioc),
+                                   (char *)pixman_image_get_data(linebuf),
+-                                  pixman_image_get_stride(linebuf), errp) < 0) {
++                                  (size_t)width * 3, errp) < 0) {
+             return false;
+         }

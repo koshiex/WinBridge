@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import struct
 import subprocess
 from pathlib import Path
 
@@ -41,3 +42,27 @@ class Bridge:
 
 def script(name: str) -> str:
     return Path(__file__).with_name(name).read_text(encoding="utf-8")
+
+
+class Pixels:
+    """Read a QMP screenshot once using the macOS image converter."""
+
+    def __init__(self, path: Path):
+        bmp = path.with_suffix(".bmp")
+        subprocess.run(["/usr/bin/sips", "-s", "format", "bmp", path, "--out", bmp],
+                       stdout=subprocess.DEVNULL, check=True)
+        self.data = bmp.read_bytes()
+        self.offset = struct.unpack_from("<I", self.data, 10)[0]
+        self.width, self.height, _, bpp = struct.unpack_from("<iiHH", self.data, 18)
+        if self.data[:2] != b"BM" or bpp not in (24, 32):
+            raise RuntimeError("Unexpected bitmap format")
+        self.stride = (self.width * bpp + 31) // 32 * 4
+        self.pixel_size = bpp // 8
+
+    def rgb(self, x: int, y: int) -> tuple[int, int, int]:
+        if not (0 <= x < self.width and 0 <= y < abs(self.height)):
+            raise RuntimeError("Unexpected screen dimensions")
+        line = self.height - 1 - y if self.height > 0 else y
+        pos = self.offset + line * self.stride + x * self.pixel_size
+        blue, green, red = struct.unpack_from("BBB", self.data, pos)
+        return red, green, blue

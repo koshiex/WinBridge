@@ -1,0 +1,33 @@
+--- a/src/d3d11/d3d11_texture_device.cpp
++++ b/src/d3d11/d3d11_texture_device.cpp
+@@ -29,4 +29,5 @@
+ #ifndef _WIN32
+ #include "d3d11_texture_shared_native.hpp"
++#include <cstring>
+ #include <unistd.h>
+ #endif
+@@ -440,5 +441,23 @@ HRESULT CreateDeviceTextureInternal(MTLD3D11Device *pDevice,
+         return hr;
+       texture = std::move(shm_texture);
+-      initialize(std::move(shm_allocation));
++      // dxn_shm_create returns zero-filled storage. A peer can draw as
++      // soon as GetSharedHandle returns, before our queue's first submit.
++      // A deferred clear or upload would then overwrite the peer's pixels.
++      // Native shared textures have one linear, CPU-mapped subresource.
++      if (pInitialData) {
++        const size_t stride = pod.planes[0].pitch;
++        const size_t row_bytes = size_t(finalDesc.Width) * format_desc.BytesPerTexel;
++        const size_t pitch = pInitialData->SysMemPitch;
++        if (!pInitialData->pSysMem || !stride || row_bytes > stride || pitch < row_bytes ||
++            finalDesc.Height > pod.size / stride) {
++          close(pod.fd);
++          return E_INVALIDARG;
++        }
++        auto *dst = static_cast<uint8_t *>(shm_allocation->mappedMemory);
++        auto *src = static_cast<const uint8_t *>(pInitialData->pSysMem);
++        for (size_t y = 0; y < finalDesc.Height; ++y)
++          std::memcpy(dst + y * stride, src + y * pitch, row_bytes);
++      }
++      texture->rename(std::move(shm_allocation));
+       *ppTexture = reinterpret_cast<typename tag::COM_IMPL *>(
+           ref(new DeviceTexture<tag>(&finalDesc, std::move(texture), pod, pDevice))
